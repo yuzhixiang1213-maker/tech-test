@@ -264,7 +264,8 @@
 </div>
 
 <div id="resultFullscreen" class="fullscreen-video hidden">
-    <video id="resultVideo" autoplay loop muted playsinline></video>
+    <!-- 关键修复：添加 playsinline webkit-playsinline 属性 -->
+    <video id="resultVideo" autoplay loop muted playsinline webkit-playsinline></video>
     <div class="swipe-content">
         <div class="swipe-indicator"><span></span></div>
         <div class="personality-card">
@@ -310,7 +311,7 @@
         "碎核": { desc: "崩坏边缘的碎片美感，过载，断裂，再重组为数据诗意。", traits: ["Breakcore", "Glitch", "Chaotic"] }
     };
 
-    // ========== 新视频链接（已替换） ==========
+    // 视频链接（你原来的链接，如果失效请自行替换）
     const VIDEO_URLS = {
         "House": "https://1843437599.v.123pan.cn/1843437599/31141865",
         "Techno": "https://1843437599.v.123pan.cn/1843437599/31197859",
@@ -372,7 +373,19 @@
         if(currentIndex===14) computeResult();
         else { currentIndex++; renderQuestion(); }
     }
-    function enableVideoSound() { resultVideo.muted = false; resultVideo.play().catch(e=>console.log(e)); if(playButton) playButton.classList.add('hide'); }
+    function enableVideoSound() {
+        resultVideo.muted = false;
+        resultVideo.play().catch(e=>console.log(e));
+        if(playButton) playButton.classList.add('hide');
+    }
+    // 强制播放视频（移动端兼容）
+    function forcePlayVideo() {
+        if(!resultVideo) return;
+        resultVideo.play().catch(e => {
+            console.log("自动播放失败，等待用户手势", e);
+            // 如果自动播放失败，保留音量按钮让用户点击
+        });
+    }
     function computeResult() {
         let scores = new Array(10).fill(0);
         for(let i=0;i<15;i++) {
@@ -385,19 +398,36 @@
         let maxIdx = 0, maxVal = -1;
         for(let i=0;i<10;i++) if(scores[i]>maxVal) { maxVal=scores[i]; maxIdx=i; }
         let genre = GENRES[maxIdx], url = VIDEO_URLS[genre], det = GENRE_DETAILS[genre] || { desc:"未知频率", traits:["Electronic"] };
-        if(url) { resultVideo.src = url; resultVideo.load(); resultVideo.muted=true; resultVideo.play().catch(e=>console.log(e)); }
+        if(url) {
+            resultVideo.src = url;
+            resultVideo.load();
+            // 移动端需要强制播放
+            resultVideo.muted = true;
+            forcePlayVideo();
+        }
         document.getElementById('resultGenreName').innerHTML = genre.toUpperCase();
         document.getElementById('resultGenreDesc').innerHTML = det.desc;
         document.getElementById('personalityTraits').innerHTML = det.traits.map(t=>`<span class="trait">${t}</span>`).join('');
-        if(!playButton) { playButton = document.createElement('button'); playButton.className='play-button'; playButton.addEventListener('click',enableVideoSound); resultFullscreen.appendChild(playButton); }
-        else playButton.classList.remove('hide');
+        if(!playButton) {
+            playButton = document.createElement('button');
+            playButton.className='play-button';
+            playButton.addEventListener('click',enableVideoSound);
+            resultFullscreen.appendChild(playButton);
+        } else playButton.classList.remove('hide');
         testContainer.classList.add('hidden');
         resultFullscreen.classList.remove('hidden');
         resultFullscreen.classList.remove('scrolled');
         setTimeout(()=>resultFullscreen.classList.add('scrolled'),100);
         finished=true;
     }
-    function restartTest() { answers.fill(null); currentIndex=0; finished=false; resultVideo.pause(); resultVideo.src=''; resultVideo.muted=true; resultFullscreen.classList.add('hidden'); testContainer.classList.remove('hidden'); if(playButton) playButton.classList.add('hide'); renderQuestion(); updateProgressUI(); }
+    function restartTest() {
+        answers.fill(null); currentIndex=0; finished=false;
+        resultVideo.pause(); resultVideo.src=''; resultVideo.muted=true;
+        resultFullscreen.classList.add('hidden');
+        testContainer.classList.remove('hidden');
+        if(playButton) playButton.classList.add('hide');
+        renderQuestion(); updateProgressUI();
+    }
     prevBtn.addEventListener('click',goPrev);
     nextBtn.addEventListener('click',goNext);
     document.getElementById('restartBtn').addEventListener('click',restartTest);
