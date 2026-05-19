@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <meta name="referrer" content="no-referrer">
+    <title>tecti · 电子音乐人格测试</title>
+    
+    <!-- Google Analytics -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-FSQNM4YCZP"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date());
+      gtag('config', 'G-FSQNM4YCZP');
+    </script>
+    
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            background: #fff;
+            color: #111;
+            font-family: 'Space Grotesk', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            line-height: 1.5;
+            min-height: 100vh;
+        }
+        .test-container {
+            max-width: 720px;
+            margin: 0 auto;
+            padding: 2rem 1.5rem;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+        .hidden { display: none !important; }
+        .header { margin-bottom: 3rem; }
+        h1 {
+            font-size: 2.2rem;
+            font-weight: 550;
+            letter-spacing: -0.02em;
+            margin-bottom: 0.25rem;
+            text-transform: lowercase;
+        }
+        .sub {
+            font-size: 0.8rem;
+            color: #4a4a4a;
+            display: flex;
+            justify-content: space-between;
+            margin-top: 0.3rem;
+        }
+        .progress-container { margin-top: 2rem; margin-bottom: 1rem; }
+        .progress-text {
+            font-family: monospace;
+            font-size: 0.7rem;
+            color: #8a8a8a;
+        }
+        .progress-bar-bg {
+            width: 100%;
+            height: 1px;
+            background: #e6e6e6;
+            margin-top: 0.5rem;
+        }
+        .progress-fill {
+            width: 0%;
+            height: 1px;
+            background: #000;
+            transition: width 0.2s;
+        }
+        .question-card { margin-bottom: 2.5rem; }
+        .q-title {
+            font-size: 1.25rem;
+            font-weight: 480;
+            margin-bottom: 1.5rem;
+            letter-spacing: -0.2px;
+        }
+        .options { display: flex; flex-direction: column; gap: 0.85rem; }
+        .option {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            cursor: pointer;
+            font-size: 0.95rem;
+            color: #1f1f1f;
+            padding: 0.25rem 0;
+        }
+        input[type="radio"] {
+            appearance: none;
+            width: 18px;
+            height: 18px;
+            border: 1px solid #888;
+            background: #fff;
+            margin-top: 2px;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+        input[type="radio"]:checked { background: #000; border-color: #000; }
+        .nav-buttons {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 2rem;
+            gap: 1rem;
+        }
+        button {
+            background: none;
+            border: none;
+            font-size: 0.85rem;
+            font-weight: 460;
+            letter-spacing: 0.5px;
+            color: #333;
+            cursor: pointer;
+            padding: 0.6rem 0;
+            text-transform: uppercase;
+        }
+        button:hover { color: #000; }
+        button:disabled { color: #bbb; cursor: default; }
+        .test-footer {
+            text-align: center;
+            margin-top: 3rem;
+            font-size: 0.7rem;
+            color: #aaa;
+        }
+
+        /* 全屏视频结果页 */
+        .fullscreen-video {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 9999;
+            background: #000;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+        .fullscreen-video video {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            z-index: 1;
+        }
+        .swipe-content {
+            position: relative;
+            z-index: 2;
+            min-height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            pointer-events: none;
+        }
+        .swipe-indicator {
+            text-align: center;
+            padding: 20px 0 10px;
+            pointer-events: none;
+        }
+        .swipe-indicator span {
+            display: inline-block;
+            width: 40px;
+            height: 4px;
+            background: rgba(255,255,255,0.3);
+            border-radius: 2px;
+        }
+        .personality-card {
+            background: rgba(0,0,0,0.08);
+            backdrop-filter: blur(16px);
+            margin: 20px 16px 40px;
+            padding: 24px 20px;
+            border-radius: 24px;
+            color: #fff;
+            pointer-events: auto;
+            border: 1px solid rgba(255,255,255,0.08);
+            transform: translateY(100%);
+            transition: transform 0.4s cubic-bezier(0.2,0.9,0.4,1.1);
+        }
+        .fullscreen-video.scrolled .personality-card { transform: translateY(0); }
+        .personality-name {
+            font-size: 1.8rem;
+            font-weight: 600;
+            letter-spacing: -0.02em;
+            margin-bottom: 12px;
+            text-shadow: 0 1px 2px rgba(0,0,0,0.3);
+        }
+        .personality-desc {
+            font-size: 0.95rem;
+            line-height: 1.5;
+            color: rgba(255,255,255,0.92);
+            margin-bottom: 20px;
+        }
+        .personality-traits { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+        .trait {
+            background: rgba(255,255,255,0.1);
+            backdrop-filter: blur(4px);
+            padding: 6px 14px;
+            border-radius: 30px;
+            font-size: 0.75rem;
+            border: 0.5px solid rgba(255,255,255,0.15);
+        }
+        .restart-overlay {
+            text-align: center;
+            padding: 10px 0 30px;
+            pointer-events: auto;
+        }
+        .restart-overlay button {
+            background: rgba(0,0,0,0.3);
+            backdrop-filter: blur(8px);
+            border: 1px solid rgba(255,255,255,0.2);
+            color: #fff;
+            padding: 10px 28px;
+            border-radius: 40px;
+            font-size: 0.85rem;
+            cursor: pointer;
+        }
+        .play-button {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.9);
+            border: none;
+            cursor: pointer;
+            z-index: 10001;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: 0.2s;
+        }
+        .play-button::after {
+            content: "";
+            width: 0;
+            height: 0;
+            border-style: solid;
+            border-width: 15px 0 15px 24px;
+            border-color: transparent transparent transparent #000;
+            margin-left: 6px;
+        }
+        .play-button.hide { opacity: 0; pointer-events: none; transform: translate(-50%, -50%) scale(0.8); }
+    </style>
+</head>
+<body>
+
+<div id="testContainer" class="test-container">
+    <div class="header">
+        <h1>tecti</h1>
+        <div class="sub">
+            <span>a frequency identity test</span>
+            <span class="progress-text" id="progressIdx">0 / 15</span>
+        </div>
+        <div class="progress-container">
+            <div class="progress-bar-bg"><div class="progress-fill" id="progressFill"></div></div>
+        </div>
+    </div>
+    <div id="quizArea"></div>
+    <div class="nav-buttons">
+        <button id="prevBtn" disabled>← back</button>
+        <button id="nextBtn">next →</button>
+    </div>
+    <div class="test-footer">all from cel、cchen、noart</div>
+</div>
+
+<div id="resultFullscreen" class="fullscreen-video hidden">
+    <video id="resultVideo" autoplay loop muted playsinline></video>
+    <div class="swipe-content">
+        <div class="swipe-indicator"><span></span></div>
+        <div class="personality-card">
+            <div class="personality-name" id="resultGenreName"></div>
+            <div class="personality-desc" id="resultGenreDesc"></div>
+            <div class="personality-traits" id="personalityTraits"></div>
+        </div>
+        <div class="restart-overlay"><button id="restartBtn">⟳ 重新测试</button></div>
+    </div>
+</div>
+
+<script>
+    const QUESTIONS = [
+        { text: "你更愿意把自己的情绪比喻成哪种雨？", options: ["落在废弃游乐园铁皮屋顶上的细雨", "深夜空无一人的高速公路上突如其来的暴雨", "永远不落地的、笼罩整座城市的雾状湿气", "停滞后忽然倒灌进地下室的洪水"] },
+        { text: "当你感到虚无时，身体里最先消失的是：", options: ["重量的感知", "对温度的区分", "对“此刻”的确信", "边界——不知道自己从哪里结束"] },
+        { text: "你更希望被哪种黑暗包裹？", options: ["废弃天文馆穹顶下的黑暗", "凌晨四点的舞池、只有频闪灯偶尔划过的黑暗", "深海最后有光层之下的黑暗", "旧式电脑待机时屏幕暗下去又微亮的那一秒"] },
+        { text: "如果有人把你某段经历剪成loop，你希望这个循环：", options: ["每八小节丢失一个音，却没人注意到", "逐渐变得潮湿、失真、像磁带快被绞烂", "异常干净冰冷，仿佛从未发生过情绪", "刻意在某一个不重要的拍子上卡顿一下"] },
+        { text: "你更倾向于怎样承受“快乐”？", options: ["小心翼翼，像捧着一杯快溢出的水", "用反讽把它稀释到刚好不尴尬的程度", "把它当作一种迟早要还的债务", "拒绝承认它，只承认它的残影"] },
+        { text: "你回忆过去的方式更像：", options: ["反复播放同一段噪点很多的家庭录像", "在脑中缓慢翻页一本缺了几页的日记", "把碎片拼成一张根本不存在的照片", "只记得当时的空气湿度和光线的色温"] },
+        { text: "哪种沉默让你觉得最舒服？", options: ["两个人都不说话但停在同一段音乐里的沉默", "刚关掉机器后电容还在放电的那几秒", "地铁隧道里风声与轨道声之间的空隙", "知道对方不会再回消息后的那种沉默"] },
+        { text: "你更愿意你的孤独是：", options: ["干燥、空旷、没有回声的", "潮湿、黏腻、像低烧不退", "带点幽默感、像自嘲时的叹气", "精致、自我观赏、像摆在玻璃柜里的标本"] },
+        { text: "如果你变成一段频率，你会选择：", options: ["低到几乎听不见、但身体能感受到的嗡鸣", "在中频反复颤抖、快要断掉但没断", "高频细弱、像老旧显像管电视待机时的声音", "在快要消失之前突然被滤波器打开一下"] },
+        { text: "你更认同哪种“不彻底”？", options: ["想哭但只打了一个哈欠", "想离开但只转了一下手腕", "想崩溃但只是把杯子放得更整齐", "想爱一个人但只说了一句“今晚有风”"] },
+        { text: "你更愿意被哪种节奏带走？", options: ["缓慢、不对称、像一个人在下雨天走路突然停下来", "稳定、冷漠、像医院心电监护仪的声音", "偶尔错位、像失眠时听见隔壁漏水的水龙头", "碎到不像是节奏、更像是在试图修复什么"] },
+        { text: "你更相信“美”存在于：", options: ["即将损坏的前一秒", "过于精确以至于失去人性的那一点", "旧物表面经年累月的微小划痕", "重复了无数次后才出现的那一次变奏"] },
+        { text: "当你感到疲惫，你最想沉入的声音环境是：", options: ["一个不断变调但从不结束的合成器长音", "无数层采样被降到很低的音量同时播放", "只有低频和空气声，没有旋律", "像梦中收音机，信号忽强忽弱"] },
+        { text: "你更愿意你的情绪高潮是：", options: ["延迟了很久才到，但到的时候已经不想要了", "来得很猛但立刻羞愧地退潮", "被刻意压平、像把海浪熨成一张布", "用一段很轻的旋律暗示，永远不爆发"] },
+        { text: "如果一首歌是你的遗书，它最不该有的是：", options: ["明确的节拍", "人声", "结尾", "希望"] }
+    ];
+
+    const GENRES = ["House", "Dubstep", "Disco", "EDM", "Techno", "Psybient", "Trance", "VGM", "UK Garage", "碎核"];
+
+    const GENRE_DETAILS = {
+        "House": { desc: "循环律动中的温润慰藉，你依赖重复，但在重复里藏匿呼吸的间隙。", traits: ["Deep House", "Soulful", "Groovy"] },
+        "Dubstep": { desc: "低频崩塌与重组的废墟美学，你在失真中寻找宣泄的出口。", traits: ["Heavy Bass", "Wobble", "Dark"] },
+        "Disco": { desc: "复古霓虹中的反讽心跳，将孤独跳成一种华丽仪式。", traits: ["Funky", "Uplifting", "Retro"] },
+        "EDM": { desc: "宏大但瞬逝的数据高潮，人群是你短暂的情绪缓存。", traits: ["Big Room", "Anthem", "Festival"] },
+        "Techno": { desc: "线性重复的赛博秩序，冷漠是你最锋利的自我保留。", traits: ["Industrial", "Hypnotic", "Minimal"] },
+        "Psybient": { desc: "星云间的漂浮意识，你习惯在氛围中慢慢溶解边界。", traits: ["Ambient", "Psychedelic", "Ethereal"] },
+        "Trance": { desc: "催眠回旋的上行螺旋，你用旋律脱离重力牵绊。", traits: ["Euphoric", "Melodic", "Uplifting"] },
+        "VGM": { desc: "芯片脉冲里的陈旧记忆，8bit波形叙述着无言孤独。", traits: ["Chiptune", "Retro", "8-bit"] },
+        "UK Garage": { desc: "碎拍切肤的暗涌弹性，错拍的间隙是你精心藏匿的呼吸。", traits: ["2-Step", "Swing", "Urban"] },
+        "碎核": { desc: "崩坏边缘的碎片美感，过载，断裂，再重组为数据诗意。", traits: ["Breakcore", "Glitch", "Chaotic"] }
+    };
+
+    // ========== 新视频链接（已替换） ==========
+    const VIDEO_URLS = {
+        "House": "https://1843437599.v.123pan.cn/1843437599/31141865",
+        "Techno": "https://1843437599.v.123pan.cn/1843437599/31197859",
+        "Dubstep": "https://1843437599.v.123pan.cn/1843437599/31127776",
+        "Disco": "https://1843437599.v.123pan.cn/1843437599/31197893",
+        "EDM": "https://1843437599.v.123pan.cn/1843437599/31127785",
+        "Psybient": "https://1843437599.v.123pan.cn/1843437599/31197867",
+        "Trance": "https://1843437599.v.123pan.cn/1843437599/31127784",
+        "VGM": "https://1843437599.v.123pan.cn/1843437599/31127767",
+        "UK Garage": "https://1843437599.v.123pan.cn/1843437599/31227635",
+        "碎核": "https://1843437599.v.123pan.cn/1843437599/31197869"
+    };
+
+    const SCORE_TABLE = [
+        { A: [1,0,2,1,0,0,0,1,0,0], B: [0,2,0,0,0,0,0,0,2,0], C: [0,0,0,0,1,2,0,0,0,2], D: [0,0,0,0,0,0,2,0,0,0] },
+        { A: [0,0,1,0,0,2,0,0,0,0], B: [0,0,0,1,0,0,2,0,1,0], C: [0,1,0,0,0,0,0,2,0,2], D: [1,0,0,0,2,0,0,0,0,0] },
+        { A: [0,0,1,0,0,0,0,2,0,0], B: [1,2,0,1,0,0,0,0,1,0], C: [0,0,0,0,2,0,1,0,0,0], D: [0,0,0,0,0,2,0,0,0,1] },
+        { A: [0,0,2,0,0,0,1,1,0,0], B: [0,2,0,0,0,0,0,0,2,2], C: [1,0,0,0,2,0,0,0,0,0], D: [0,0,0,2,0,1,0,0,0,0] },
+        { A: [1,0,2,0,0,0,0,0,1,0], B: [0,1,0,0,0,0,2,0,0,2], C: [0,0,0,2,0,1,0,0,0,2], D: [0,0,0,0,2,0,0,1,0,0] },
+        { A: [0,2,2,0,0,0,1,0,2,0], B: [1,0,0,0,0,0,0,0,2,0], C: [0,0,0,1,0,2,0,0,0,2], D: [0,0,0,0,2,0,0,1,0,0] },
+        { A: [2,0,2,0,0,0,0,1,0,0], B: [0,0,0,1,0,0,1,0,2,0], C: [0,0,0,0,2,0,0,0,0,2], D: [0,1,0,0,0,2,0,0,0,0] },
+        { A: [2,0,0,0,1,0,0,0,0,0], B: [0,1,0,0,0,2,0,0,1,0], C: [0,0,0,1,0,0,2,0,0,2], D: [0,0,1,0,0,0,0,2,0,0] },
+        { A: [0,0,1,0,2,0,0,0,0,0], B: [0,2,0,0,0,0,0,0,0,0], C: [1,0,0,0,2,0,2,1,1,0], D: [0,0,0,2,0,1,0,0,0,2] },
+        { A: [0,2,0,0,0,1,0,0,0,0], B: [1,0,0,0,0,0,0,2,0,0], C: [0,0,2,0,0,0,1,0,2,0], D: [0,0,0,1,2,0,0,0,0,2] },
+        { A: [2,0,1,0,0,0,0,0,2,0], B: [0,2,0,1,1,0,0,0,0,0], C: [0,0,0,2,0,0,1,0,0,0], D: [0,0,0,0,0,2,0,2,0,2] },
+        { A: [0,2,0,0,0,0,0,1,0,0], B: [0,0,0,0,2,0,1,0,2,0], C: [1,0,2,0,0,0,0,0,0,0], D: [0,0,0,1,0,1,0,0,0,2] },
+        { A: [0,0,0,0,0,2,0,0,0,0], B: [0,0,0,0,0,0,0,0,1,2], C: [1,2,0,0,2,0,1,0,1,0], D: [0,0,0,1,0,0,0,2,0,0] },
+        { A: [0,0,1,0,0,1,0,0,0,0], B: [0,2,0,0,0,0,1,0,0,2], C: [1,0,0,0,2,0,0,0,0,0], D: [0,0,0,2,0,0,0,1,2,0] },
+        { A: [0,2,0,0,0,0,0,1,0,0], B: [0,0,0,0,2,0,1,0,0,0], C: [1,0,0,0,0,1,0,0,0,0], D: [0,0,1,2,0,0,0,0,2,2] }
+    ];
+
+    let currentIndex = 0, answers = new Array(15).fill(null), finished = false, playButton = null;
+    const testContainer = document.getElementById('testContainer'), resultFullscreen = document.getElementById('resultFullscreen');
+    const resultVideo = document.getElementById('resultVideo'), quizArea = document.getElementById('quizArea');
+    const prevBtn = document.getElementById('prevBtn'), nextBtn = document.getElementById('nextBtn');
+    const progressSpan = document.getElementById('progressIdx'), progressFill = document.getElementById('progressFill');
+
+    function updateProgressUI() {
+        const c = answers.filter(v => v !== null).length;
+        progressFill.style.width = `${c/15*100}%`;
+        progressSpan.innerText = `${c} / 15`;
+    }
+    function renderQuestion() {
+        const q = QUESTIONS[currentIndex];
+        let html = `<div class="question-card"><div class="q-title">${currentIndex+1}. ${q.text}</div><div class="options">`;
+        q.options.forEach((opt, idx) => {
+            html += `<label class="option"><input type="radio" name="q" value="${idx}" ${answers[currentIndex]===idx ? 'checked' : ''}><span>${opt}</span></label>`;
+        });
+        html += `</div></div>`;
+        quizArea.innerHTML = html;
+        document.querySelectorAll('input[type="radio"]').forEach(r => r.addEventListener('change', e => { answers[currentIndex]=parseInt(e.target.value); updateProgressUI(); updateButtons(); }));
+        updateButtons();
+    }
+    function updateButtons() { if(!finished){ prevBtn.disabled = currentIndex===0; nextBtn.innerText = currentIndex===14 ? "analyze →" : "next →"; } }
+    function goPrev() { if(!finished && currentIndex>0) { currentIndex--; renderQuestion(); } }
+    function goNext() {
+        if(finished) return;
+        if(answers[currentIndex]===null) { alert("please select an option"); return; }
+        if(currentIndex===14) computeResult();
+        else { currentIndex++; renderQuestion(); }
+    }
+    function enableVideoSound() { resultVideo.muted = false; resultVideo.play().catch(e=>console.log(e)); if(playButton) playButton.classList.add('hide'); }
+    function computeResult() {
+        let scores = new Array(10).fill(0);
+        for(let i=0;i<15;i++) {
+            let optVal = answers[i];
+            if(optVal===null) continue;
+            let optKey = optVal===0?'A':optVal===1?'B':optVal===2?'C':'D';
+            let add = SCORE_TABLE[i][optKey];
+            if(add) for(let g=0;g<10;g++) scores[g]+=add[g];
+        }
+        let maxIdx = 0, maxVal = -1;
+        for(let i=0;i<10;i++) if(scores[i]>maxVal) { maxVal=scores[i]; maxIdx=i; }
+        let genre = GENRES[maxIdx], url = VIDEO_URLS[genre], det = GENRE_DETAILS[genre] || { desc:"未知频率", traits:["Electronic"] };
+        if(url) { resultVideo.src = url; resultVideo.load(); resultVideo.muted=true; resultVideo.play().catch(e=>console.log(e)); }
+        document.getElementById('resultGenreName').innerHTML = genre.toUpperCase();
+        document.getElementById('resultGenreDesc').innerHTML = det.desc;
+        document.getElementById('personalityTraits').innerHTML = det.traits.map(t=>`<span class="trait">${t}</span>`).join('');
+        if(!playButton) { playButton = document.createElement('button'); playButton.className='play-button'; playButton.addEventListener('click',enableVideoSound); resultFullscreen.appendChild(playButton); }
+        else playButton.classList.remove('hide');
+        testContainer.classList.add('hidden');
+        resultFullscreen.classList.remove('hidden');
+        resultFullscreen.classList.remove('scrolled');
+        setTimeout(()=>resultFullscreen.classList.add('scrolled'),100);
+        finished=true;
+    }
+    function restartTest() { answers.fill(null); currentIndex=0; finished=false; resultVideo.pause(); resultVideo.src=''; resultVideo.muted=true; resultFullscreen.classList.add('hidden'); testContainer.classList.remove('hidden'); if(playButton) playButton.classList.add('hide'); renderQuestion(); updateProgressUI(); }
+    prevBtn.addEventListener('click',goPrev);
+    nextBtn.addEventListener('click',goNext);
+    document.getElementById('restartBtn').addEventListener('click',restartTest);
+    renderQuestion();
+    updateProgressUI();
+</script>
+</body>
+</html>

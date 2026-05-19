@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <!-- 关键：让123云盘允许网页播放 -->
+    <meta name="referrer" content="no-referrer">
+    <title>tecti · 电子音乐人格测试</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background-color: #ffffff;
+            color: #111111;
+            font-family: 'Space Grotesk', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            line-height: 1.5;
+            min-height: 100vh;
+        }
+
+        /* ========== 测试界面样式 ========== */
+        .test-container {
+            max-width: 720px;
+            width: 100%;
+            margin: 0 auto;
+            padding: 2rem 1.5rem;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        /* 测试界面头部 */
+        .header { margin-bottom: 3rem; text-align: left; }
+        h1 {
+            font-size: 2.2rem;
+            font-weight: 550;
+            letter-spacing: -0.02em;
+            margin-bottom: 0.25rem;
+            text-transform: lowercase;
+        }
+        .sub {
+            font-size: 0.8rem;
+            color: #4a4a4a;
+            display: flex;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            margin-top: 0.3rem;
+        }
+        .progress-container { margin-top: 2rem; margin-bottom: 1rem; }
+        .progress-text {
+            font-family: monospace;
+            font-size: 0.7rem;
+            color: #8a8a8a;
+        }
+        .progress-bar-bg {
+            width: 100%;
+            height: 1px;
+            background-color: #e6e6e6;
+            margin-top: 0.5rem;
+        }
+        .progress-fill {
+            width: 0%;
+            height: 1px;
+            background-color: #000000;
+            transition: width 0.2s ease;
+        }
+        .question-card { margin-bottom: 2.5rem; }
+        .q-title {
+            font-size: 1.25rem;
+            font-weight: 480;
+            margin-bottom: 1.5rem;
+            letter-spacing: -0.2px;
+        }
+        .options { display: flex; flex-direction: column; gap: 0.85rem; }
+        .option {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            cursor: pointer;
+            font-size: 0.95rem;
+            color: #1f1f1f;
+            padding: 0.25rem 0;
+        }
+        .option:hover { color: #000000; }
+        input[type="radio"] {
+            appearance: none;
+            width: 18px;
+            height: 18px;
+            border: 1px solid #888888;
+            background: #ffffff;
+            margin-top: 2px;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+        input[type="radio"]:checked { background: #000000; border-color: #000000; }
+        .nav-buttons {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 2rem;
+            gap: 1rem;
+        }
+        button {
+            background: none;
+            border: none;
+            font-size: 0.85rem;
+            font-weight: 460;
+            letter-spacing: 0.5px;
+            color: #333333;
+            cursor: pointer;
+            padding: 0.6rem 0rem;
+            text-transform: uppercase;
+        }
+        button:hover { color: #000000; }
+        button:disabled { color: #bbbbbb; cursor: default; }
+
+        /* ========== 全屏视频结果页样式 ========== */
+        .fullscreen-video {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 9999;
+            background: #000;
+        }
+
+        .fullscreen-video video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        /* 重启按钮 - 悬浮在视频上，简洁不打扰 */
+        .restart-overlay {
+            position: fixed;
+            bottom: 30px;
+            left: 0;
+            right: 0;
+            text-align: center;
+            z-index: 10000;
+            pointer-events: none;
+        }
+
+        .restart-overlay button {
+            pointer-events: auto;
+            background: rgba(0,0,0,0.6);
+            backdrop-filter: blur(8px);
+            border: 1px solid rgba(255,255,255,0.3);
+            color: #fff;
+            padding: 10px 24px;
+            border-radius: 40px;
+            font-size: 0.85rem;
+            font-weight: 400;
+            letter-spacing: 1px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .restart-overlay button:hover {
+            background: rgba(0,0,0,0.8);
+            border-color: rgba(255,255,255,0.6);
+        }
+    </style>
+</head>
+<body>
+
+<!-- 测试界面 -->
+<div id="testContainer" class="test-container">
+    <div class="header">
+        <h1>tecti</h1>
+        <div class="sub">
+            <span>a frequency identity test</span>
+            <span class="progress-text" id="progressIdx">0 / 15</span>
+        </div>
+        <div class="progress-container">
+            <div class="progress-bar-bg">
+                <div class="progress-fill" id="progressFill"></div>
+            </div>
+        </div>
+    </div>
+
+    <div id="quizArea"></div>
+
+    <div class="nav-buttons" id="navButtons">
+        <button id="prevBtn" disabled>← back</button>
+        <button id="nextBtn">next →</button>
+    </div>
+</div>
+
+<!-- 全屏视频结果页（初始隐藏） -->
+<div id="resultFullscreen" class="fullscreen-video hidden">
+    <video id="resultVideo" autoplay loop muted playsinline></video>
+    <div class="restart-overlay">
+        <button id="restartBtn">⟳ 重新测试</button>
+    </div>
+</div>
+
+<script>
+    // ========== 题目数据 ==========
+    const QUESTIONS = [
+        { text: "你更愿意把自己的情绪比喻成哪种雨？", options: ["落在废弃游乐园铁皮屋顶上的细雨", "深夜空无一人的高速公路上突如其来的暴雨", "永远不落地的、笼罩整座城市的雾状湿气", "停滞后忽然倒灌进地下室的洪水"] },
+        { text: "当你感到虚无时，身体里最先消失的是：", options: ["重量的感知", "对温度的区分", "对“此刻”的确信", "边界——不知道自己从哪里结束"] },
+        { text: "你更希望被哪种黑暗包裹？", options: ["废弃天文馆穹顶下的黑暗", "凌晨四点的舞池、只有频闪灯偶尔划过的黑暗", "深海最后有光层之下的黑暗", "旧式电脑待机时屏幕暗下去又微亮的那一秒"] },
+        { text: "如果有人把你某段经历剪成loop，你希望这个循环：", options: ["每八小节丢失一个音，却没人注意到", "逐渐变得潮湿、失真、像磁带快被绞烂", "异常干净冰冷，仿佛从未发生过情绪", "刻意在某一个不重要的拍子上卡顿一下"] },
+        { text: "你更倾向于怎样承受“快乐”？", options: ["小心翼翼，像捧着一杯快溢出的水", "用反讽把它稀释到刚好不尴尬的程度", "把它当作一种迟早要还的债务", "拒绝承认它，只承认它的残影"] },
+        { text: "你回忆过去的方式更像：", options: ["反复播放同一段噪点很多的家庭录像", "在脑中缓慢翻页一本缺了几页的日记", "把碎片拼成一张根本不存在的照片", "只记得当时的空气湿度和光线的色温"] },
+        { text: "哪种沉默让你觉得最舒服？", options: ["两个人都不说话但停在同一段音乐里的沉默", "刚关掉机器后电容还在放电的那几秒", "地铁隧道里风声与轨道声之间的空隙", "知道对方不会再回消息后的那种沉默"] },
+        { text: "你更愿意你的孤独是：", options: ["干燥、空旷、没有回声的", "潮湿、黏腻、像低烧不退", "带点幽默感、像自嘲时的叹气", "精致、自我观赏、像摆在玻璃柜里的标本"] },
+        { text: "如果你变成一段频率，你会选择：", options: ["低到几乎听不见、但身体能感受到的嗡鸣", "在中频反复颤抖、快要断掉但没断", "高频细弱、像老旧显像管电视待机时的声音", "在快要消失之前突然被滤波器打开一下"] },
+        { text: "你更认同哪种“不彻底”？", options: ["想哭但只打了一个哈欠", "想离开但只转了一下手腕", "想崩溃但只是把杯子放得更整齐", "想爱一个人但只说了一句“今晚有风”"] },
+        { text: "你更愿意被哪种节奏带走？", options: ["缓慢、不对称、像一个人在下雨天走路突然停下来", "稳定、冷漠、像医院心电监护仪的声音", "偶尔错位、像失眠时听见隔壁漏水的水龙头", "碎到不像是节奏、更像是在试图修复什么"] },
+        { text: "你更相信“美”存在于：", options: ["即将损坏的前一秒", "过于精确以至于失去人性的那一点", "旧物表面经年累月的微小划痕", "重复了无数次后才出现的那一次变奏"] },
+        { text: "当你感到疲惫，你最想沉入的声音环境是：", options: ["一个不断变调但从不结束的合成器长音", "无数层采样被降到很低的音量同时播放", "只有低频和空气声，没有旋律", "像梦中收音机，信号忽强忽弱"] },
+        { text: "你更愿意你的情绪高潮是：", options: ["延迟了很久才到，但到的时候已经不想要了", "来得很猛但立刻羞愧地退潮", "被刻意压平、像把海浪熨成一张布", "用一段很轻的旋律暗示，永远不爆发"] },
+        { text: "如果一首歌是你的遗书，它最不该有的是：", options: ["明确的节拍", "人声", "结尾", "希望"] }
+    ];
+
+    const GENRES = ["House", "Dubstep", "Disco", "EDM", "Techno", "Psybient", "Trance", "VGM", "UK Garage", "碎核"];
+
+    // ========== 视频直链映射（使用你第一次发的短链接）==========
+    const VIDEO_URLS = {
+        "House": "https://1843437599.v.123pan.cn/1843437599/31022937",
+        "Techno": "https://1843437599.v.123pan.cn/1843437599/30964981",
+        "Dubstep": "https://1843437599.v.123pan.cn/1843437599/30938679",
+        "Disco": "https://1843437599.v.123pan.cn/1843437599/30994823",
+        "EDM": "https://1843437599.v.123pan.cn/1843437599/31110316",
+        "Psybient": "https://1843437599.v.123pan.cn/1843437599/31110321",
+        "Trance": "https://1843437599.v.123pan.cn/1843437599/30908402",
+        "VGM": "https://1843437599.v.123pan.cn/1843437599/30879267",
+        "UK Garage": "https://1843437599.v.123pan.cn/1843437599/31110317",
+        "碎核": "https://1843437599.v.123pan.cn/1843437599/30964977"
+    };
+
+    // ========== 积分表 ==========
+    const SCORE_TABLE = [
+        { A: [1,0,2,1,0,0,0,1,0,0], B: [0,2,0,0,0,0,0,0,2,0], C: [0,0,0,0,1,2,0,0,0,2], D: [0,0,0,0,0,0,2,0,0,0] },
+        { A: [0,0,1,0,0,2,0,0,0,0], B: [0,0,0,1,0,0,2,0,1,0], C: [0,1,0,0,0,0,0,2,0,2], D: [1,0,0,0,2,0,0,0,0,0] },
+        { A: [0,0,1,0,0,0,0,2,0,0], B: [1,2,0,1,0,0,0,0,1,0], C: [0,0,0,0,2,0,1,0,0,0], D: [0,0,0,0,0,2,0,0,0,1] },
+        { A: [0,0,2,0,0,0,1,1,0,0], B: [0,2,0,0,0,0,0,0,2,2], C: [1,0,0,0,2,0,0,0,0,0], D: [0,0,0,2,0,1,0,0,0,0] },
+        { A: [1,0,2,0,0,0,0,0,1,0], B: [0,1,0,0,0,0,2,0,0,2], C: [0,0,0,2,0,1,0,0,0,2], D: [0,0,0,0,2,0,0,1,0,0] },
+        { A: [0,2,2,0,0,0,1,0,2,0], B: [1,0,0,0,0,0,0,0,2,0], C: [0,0,0,1,0,2,0,0,0,2], D: [0,0,0,0,2,0,0,1,0,0] },
+        { A: [2,0,2,0,0,0,0,1,0,0], B: [0,0,0,1,0,0,1,0,2,0], C: [0,0,0,0,2,0,0,0,0,2], D: [0,1,0,0,0,2,0,0,0,0] },
+        { A: [2,0,0,0,1,0,0,0,0,0], B: [0,1,0,0,0,2,0,0,1,0], C: [0,0,0,1,0,0,2,0,0,2], D: [0,0,1,0,0,0,0,2,0,0] },
+        { A: [0,0,1,0,2,0,0,0,0,0], B: [0,2,0,0,0,0,0,0,0,0], C: [1,0,0,0,2,0,2,1,1,0], D: [0,0,0,2,0,1,0,0,0,2] },
+        { A: [0,2,0,0,0,1,0,0,0,0], B: [1,0,0,0,0,0,0,2,0,0], C: [0,0,2,0,0,0,1,0,2,0], D: [0,0,0,1,2,0,0,0,0,2] },
+        { A: [2,0,1,0,0,0,0,0,2,0], B: [0,2,0,1,1,0,0,0,0,0], C: [0,0,0,2,0,0,1,0,0,0], D: [0,0,0,0,0,2,0,2,0,2] },
+        { A: [0,2,0,0,0,0,0,1,0,0], B: [0,0,0,0,2,0,1,0,2,0], C: [1,0,2,0,0,0,0,0,0,0], D: [0,0,0,1,0,1,0,0,0,2] },
+        { A: [0,0,0,0,0,2,0,0,0,0], B: [0,0,0,0,0,0,0,0,1,2], C: [1,2,0,0,2,0,1,0,1,0], D: [0,0,0,1,0,0,0,2,0,0] },
+        { A: [0,0,1,0,0,1,0,0,0,0], B: [0,2,0,0,0,0,1,0,0,2], C: [1,0,0,0,2,0,0,0,0,0], D: [0,0,0,2,0,0,0,1,2,0] },
+        { A: [0,2,0,0,0,0,0,1,0,0], B: [0,0,0,0,2,0,1,0,0,0], C: [1,0,0,0,0,1,0,0,0,0], D: [0,0,1,2,0,0,0,0,2,2] }
+    ];
+
+    // ========== 页面逻辑 ==========
+    let currentIndex = 0;
+    let answers = new Array(15).fill(null);
+    let finished = false;
+
+    const testContainer = document.getElementById('testContainer');
+    const resultFullscreen = document.getElementById('resultFullscreen');
+    const resultVideo = document.getElementById('resultVideo');
+    const quizArea = document.getElementById('quizArea');
+    const prevBtn = document.getElementById('prevBtn');
+    const nextBtn = document.getElementById('nextBtn');
+    const progressSpan = document.getElementById('progressIdx');
+    const progressFill = document.getElementById('progressFill');
+
+    function updateProgressUI() {
+        const answeredCount = answers.filter(v => v !== null).length;
+        const percent = (answeredCount / 15) * 100;
+        progressFill.style.width = `${percent}%`;
+        progressSpan.innerText = `${answeredCount} / 15`;
+    }
+
+    function renderQuestion() {
+        const q = QUESTIONS[currentIndex];
+        let html = `<div class="question-card"><div class="q-title">${currentIndex+1}. ${q.text}</div><div class="options">`;
+        q.options.forEach((opt, idx) => {
+            const checkedAttr = (answers[currentIndex] === idx) ? 'checked' : '';
+            html += `<label class="option">
+                        <input type="radio" name="q" value="${idx}" ${checkedAttr}>
+                        <span>${opt}</span>
+                     </label>`;
+        });
+        html += `</div></div>`;
+        quizArea.innerHTML = html;
+
+        const radios = quizArea.querySelectorAll('input[type="radio"]');
+        radios.forEach(radio => {
+            radio.addEventListener('change', (e) => {
+                const val = parseInt(e.target.value);
+                answers[currentIndex] = val;
+                updateProgressUI();
+                updateButtons();
+            });
+        });
+        updateButtons();
+    }
+
+    function updateButtons() {
+        if(finished) return;
+        prevBtn.disabled = (currentIndex === 0);
+        nextBtn.innerText = (currentIndex === 14) ? "analyze →" : "next →";
+    }
+
+    function goPrev() {
+        if(finished) return;
+        if(currentIndex > 0) {
+            currentIndex--;
+            renderQuestion();
+        }
+    }
+
+    function goNext() {
+        if(finished) return;
+        if(answers[currentIndex] === null) {
+            alert("please select an option");
+            return;
+        }
+        if(currentIndex === 14) {
+            computeResult();
+        } else {
+            currentIndex++;
+            renderQuestion();
+        }
+    }
+
+    function computeResult() {
+        let scores = new Array(10).fill(0);
+        for(let i = 0; i < 15; i++) {
+            const optVal = answers[i];
+            if(optVal === null) continue;
+            let optKey = '';
+            if(optVal === 0) optKey = 'A';
+            else if(optVal === 1) optKey = 'B';
+            else if(optVal === 2) optKey = 'C';
+            else optKey = 'D';
+            const addScores = SCORE_TABLE[i][optKey];
+            if(addScores) {
+                for(let g = 0; g < 10; g++) {
+                    scores[g] += addScores[g];
+                }
+            }
+        }
+        let maxIdx = 0;
+        let maxVal = -1;
+        for(let i = 0; i < scores.length; i++) {
+            if(scores[i] > maxVal) {
+                maxVal = scores[i];
+                maxIdx = i;
+            }
+        }
+        const resultGenre = GENRES[maxIdx];
+        const videoUrl = VIDEO_URLS[resultGenre];
+
+        // 进入全屏视频模式
+        if (videoUrl) {
+            resultVideo.src = videoUrl;
+            resultVideo.load();
+            resultVideo.play().catch(e => console.log('视频自动播放被阻止，需要用户交互'));
+        }
+        
+        // 隐藏测试界面，显示全屏视频
+        testContainer.classList.add('hidden');
+        resultFullscreen.classList.remove('hidden');
+        finished = true;
+    }
+
+    function restartTest() {
+        // 重置状态
+        answers.fill(null);
+        currentIndex = 0;
+        finished = false;
+        
+        // 停止视频
+        resultVideo.pause();
+        resultVideo.src = '';
+        
+        // 切换显示
+        resultFullscreen.classList.add('hidden');
+        testContainer.classList.remove('hidden');
+        
+        // 重新渲染测试界面
+        renderQuestion();
+        updateProgressUI();
+    }
+
+    // 绑定事件
+    prevBtn.addEventListener('click', goPrev);
+    nextBtn.addEventListener('click', goNext);
+    
+    // 重启按钮（通过事件委托，因为按钮在动态显示的区域）
+    document.getElementById('restartBtn').addEventListener('click', restartTest);
+    
+    // 初始化
+    renderQuestion();
+    updateProgressUI();
+</script>
+</body>
+</html>
